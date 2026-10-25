@@ -1,5 +1,6 @@
 import os
 import sqlite3
+from datetime import datetime
 from functools import wraps
 
 from flask import Flask, flash, g, redirect, render_template, request, session, url_for
@@ -41,6 +42,23 @@ def login_required(view):
             return redirect(url_for("login"))
         return view(*args, **kwargs)
     return wrapped
+
+
+# ------------------------------------------------------------------ #
+# Template filters                                                    #
+# ------------------------------------------------------------------ #
+
+@app.template_filter("inr")
+def inr(value):
+    return "₹{:,.2f}".format(value)
+
+
+@app.template_filter("pretty_date")
+def pretty_date(value):
+    try:
+        return datetime.strptime(value, "%Y-%m-%d").strftime("%d %b %Y")
+    except (TypeError, ValueError):
+        return value
 
 
 # ------------------------------------------------------------------ #
@@ -140,7 +158,46 @@ def logout():
 @app.route("/profile")
 @login_required
 def profile():
-    return "Profile page — coming in Step 4"
+    # Hardcoded data for Step 4 — replaced with real queries in Step 5
+    user = {
+        "name": "Demo User",
+        "email": "demo@spendly.com",
+        "member_since": "October 2026",
+    }
+    expenses = [
+        {"id": 1, "amount": 450.00, "category": "Food", "date": "2026-10-02", "description": "Groceries"},
+        {"id": 2, "amount": 120.50, "category": "Transport", "date": "2026-10-04", "description": "Metro card recharge"},
+        {"id": 3, "amount": 1800.00, "category": "Bills", "date": "2026-10-05", "description": "Electricity bill"},
+        {"id": 4, "amount": 650.00, "category": "Health", "date": "2026-10-08", "description": "Pharmacy"},
+        {"id": 5, "amount": 999.00, "category": "Entertainment", "date": "2026-10-12", "description": "Movie and dinner"},
+        {"id": 6, "amount": 2499.00, "category": "Shopping", "date": "2026-10-15", "description": "New shoes"},
+        {"id": 7, "amount": 300.00, "category": "Other", "date": "2026-10-20", "description": "Gift"},
+        {"id": 8, "amount": 210.75, "category": "Food", "date": "2026-10-24", "description": "Lunch with friends"},
+    ]
+    expenses.sort(key=lambda e: (e["date"], e["id"]), reverse=True)
+
+    totals = {}
+    for e in expenses:
+        totals[e["category"]] = totals.get(e["category"], 0) + e["amount"]
+    total = sum(totals.values())
+
+    categories = [
+        {"name": name, "total": amount, "percent": round(amount / total * 100) if total else 0}
+        for name, amount in sorted(totals.items(), key=lambda kv: kv[1], reverse=True)
+    ]
+    summary = {
+        "total": total,
+        "count": len(expenses),
+        "top_category": categories[0]["name"] if categories else None,
+    }
+
+    return render_template(
+        "profile.html",
+        user=user,
+        summary=summary,
+        expenses=expenses,
+        categories=categories,
+    )
 
 
 @app.route("/expenses/add")

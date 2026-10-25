@@ -19,6 +19,21 @@
     --border: #e4e1da;
     --border-soft: #eeebe4;
 
+    --cat-food: var(--accent);
+    --cat-food-light: var(--accent-light);
+    --cat-transport: #2f5d8a;
+    --cat-transport-light: #e6eef6;
+    --cat-bills: var(--danger);
+    --cat-bills-light: var(--danger-light);
+    --cat-health: #2a7a74;
+    --cat-health-light: #e3f2f0;
+    --cat-entertainment: #7a4a74;
+    --cat-entertainment-light: #f3e9f1;
+    --cat-shopping: var(--accent-2);
+    --cat-shopping-light: var(--accent-2-light);
+    --cat-other: var(--ink-muted);
+    --cat-other-light: var(--paper-warm);
+
     --font-display: 'DM Serif Display', Georgia, serif;
     --font-body: 'DM Sans', system-ui, sans-serif;
 

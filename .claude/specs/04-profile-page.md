@@ -1,72 +1,30 @@
 # Spec: Profile Page
 
 ## Overview
-This step replaces the `/profile` placeholder string with a real page — the
-first screen a user lands on after signing in (Step 3 already redirects
-login, and logged-in visits to `/login` / `/register`, to `/profile`). The
-page shows the signed-in user's account details (name, email, member since),
-a small summary of their spending (total spent, number of expenses, top
-category) and a table of their most recent expenses. It is read-only: adding,
-editing and deleting expenses come in Steps 7–9, and editing account details
-is out of scope. Building it now gives every later expense step a page to
-return to and confirms that per-user data is scoped correctly by `user_id`.
+This feature replaces the `/profile` stub with a fully designed profile page showing static, hardcoded data. The goal is to establish the complete UI layout — user info card, transaction history table, summary stats, and category breakdown — before any real database queries are wired up in Step 5. Building the UI first lets the team validate the design in isolation and ensures the templates are ready for the backend-connection step.
 
 ## Depends on
-- **Step 1 — Database setup**: `users` and `expenses` tables, `get_db()`,
-  seeded demo user with 8 sample expenses.
-- **Step 2 — Registration**: new users exist with zero expenses (empty state).
-- **Step 3 — Login and Logout**: `session["user_id"]`, `g.user`,
-  `login_required`, success flashes after login.
+- Step 1: Database setup (schema must exist)
+- Step 2: Registration (user accounts must be creatable)
+- Step 3: Login + Logout (session must be set; `/profile` must be a protected route)
 
 ## Routes
-- `GET /profile` — render `profile.html` for the signed-in user (replaces
-  the existing placeholder body; keeps `@login_required`) — logged-in
-
-No other new routes.
+- GET /profile — render the profile page — logged-in only (redirect to /login if not authenticated)
 
 ## Database changes
-No database changes. All needed columns already exist (`users.created_at`,
-`expenses.amount/category/date/description`).
-
-Helper changes in `database/db.py` (no schema change):
-- `get_user_by_id(user_id)` — also select `created_at` (still never
-  selects `password_hash`)
-- `get_expense_summary(user_id)` — new; returns a dict with:
-  - `total` — `SUM(amount)` for the user, `0` when there are no expenses
-    (use `COALESCE`)
-  - `count` — `COUNT(*)` for the user
-  - `top_category` — category with the highest summed amount, or `None`
-    when there are no expenses
-- `get_recent_expenses(user_id, limit=10)` — new; returns rows
-  `id, amount, category, date, description` for the user, ordered by
-  `date DESC, id DESC`, limited to `limit`
+No database changes. The existing `users` and `expenses` tables are sufficient.
 
 ## Templates
-- **Create:**
-  - `templates/profile.html` — extends `base.html`; sections:
-    1. Flash messages (category `"success"`) so "Welcome back, …!" from
-       Step 3 is visible
-    2. Account card — avatar circle with the user's first initial, name,
-       email, "Member since <Month YYYY>"
-    3. Summary row — three stat cards: Total spent (₹, 2 decimals),
-       Expenses (count), Top category (or "—")
-    4. Recent expenses — table with Date, Description, Category, Amount
-       (₹, 2 decimals, right-aligned); description falls back to "—"
-    5. Empty state when the user has no expenses: short message instead of
-       the table (no link to `/expenses/add` yet — it is still a placeholder)
-- **Modify:**
-  - `templates/base.html` — make the `.nav-user` name a link to
-    `url_for('profile')`
+- Create: `templates/profile.html` — full profile page extending `base.html`; contains four sections:
+  1. **User info card** — avatar initials, name, email, member-since date (all hardcoded)
+  2. **Summary stats row** — total spent, number of transactions, top category (hardcoded)
+  3. **Transaction history table** — list of recent expenses with date, description, category badge, amount (hardcoded rows)
+  4. **Category breakdown** — per-category totals displayed as a simple list or progress-bar rows (hardcoded)
 
 ## Files to change
-- `app.py` — import the new helpers; implement `profile()` to fetch the
-  summary and recent expenses for `g.user["id"]` and render `profile.html`
-- `database/db.py` — extend `get_user_by_id()`; add
-  `get_expense_summary()` and `get_recent_expenses()`
-- `templates/base.html` — nav user name links to the profile
-- `static/css/style.css` — profile page styles (account card, avatar,
-  stat cards, expenses table, category badge, empty state) using existing
-  variables
+- `app.py` — replace the `/profile` stub with a real view function that:
+  - Redirects unauthenticated users to `/login`
+  - Passes hardcoded context variables to `profile.html`
 
 ## Files to create
 - `templates/profile.html`
@@ -75,42 +33,22 @@ Helper changes in `database/db.py` (no schema change):
 No new dependencies.
 
 ## Rules for implementation
-- No SQLAlchemy or ORMs
-- Parameterised queries only — never build SQL with f-strings or `%`/`.format`
-- Passwords hashed with werkzeug (unchanged here; never select or render
-  `password_hash` on this page)
+- No SQLAlchemy or ORMs — use raw sqlite3 via `get_db()` if any DB call is ever needed
+- Parameterised queries only — never string-format SQL
+- Passwords hashed with werkzeug (no changes to auth in this step)
 - Use CSS variables — never hardcode hex values
 - All templates extend `base.html`
-- All DB access goes through helpers in `database/db.py`, not raw SQL in `app.py`
-- Always close connections (`try/finally`, matching the existing style in `db.py`)
-- Every expense query filters by `user_id = ?` — a user must never see
-  another user's data
-- Use the user id from `g.user`, never from a query-string or form value
-- Format money in the template with `"%.2f"|format(value)` and a `₹` prefix;
-  keep raw numbers in Python
-- Format "Member since" from `created_at` (`YYYY-MM-DD HH:MM:SS`) in Python
-  or Jinja without new dependencies; fall back gracefully if it is `None`
-- Use the existing font and radius variables (`--font-display`,
-  `--font-body`, `--radius-*`); layout must stack to one column on narrow
-  screens
-- Keep the route and function name `profile` so existing `url_for('profile')`
-  references keep working
+- No inline styles
+- Authentication guard: check `session.get("user_id")`; if absent, `redirect(url_for("login"))`
+- All data passed to the template must be hardcoded Python dicts/lists in `app.py` — no DB queries in this step
+- Category badges must use a CSS class, not inline colour styles
 
 ## Definition of done
-- [ ] `python app.py` starts without errors on port 5001
-- [ ] Signing in as `demo@spendly.com` / `demo123` lands on `/profile`
-      showing "Welcome back, Demo User!" and the profile page (no placeholder text)
-- [ ] Account card shows "Demo User", `demo@spendly.com`, a "D" avatar and
-      a "Member since" month/year
-- [ ] Total spent for the demo user shows ₹7,029.25 (or ₹7029.25) — the sum
-      of the 8 seeded expenses
-- [ ] Expenses count shows 8 and top category shows "Shopping"
-- [ ] Recent expenses table lists the seeded expenses newest date first,
-      with amounts to 2 decimals and ₹ prefix
-- [ ] A newly registered user sees ₹0.00, 0 expenses, "—" for top category
-      and the empty-state message instead of a table
-- [ ] The new user's profile shows none of the demo user's expenses
-- [ ] Clicking the user name in the navbar goes to `/profile`
-- [ ] While logged out, visiting `/profile` redirects to `/login`
-- [ ] Page renders correctly at a narrow (mobile) browser width
-- [ ] No hardcoded hex colours added to CSS or templates
+- [ ] Visiting `/profile` without being logged in redirects to `/login`
+- [ ] Visiting `/profile` while logged in returns HTTP 200
+- [ ] The page displays a user info card with a name and email
+- [ ] The page displays at least three summary stat values (e.g. total spent, transaction count, top category)
+- [ ] The page displays a transaction history table with at least three hardcoded rows
+- [ ] The page displays a category breakdown section with at least three categories
+- [ ] The navbar shows the logged-in state (username + logout link)
+- [ ] No hex colour values appear in `profile.html` — only CSS variables

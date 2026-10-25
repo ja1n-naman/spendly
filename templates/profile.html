@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Your profile — Spendly{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<section class="profile-section">
+
+    <header class="profile-header">
+        <h1 class="profile-title">Your profile</h1>
+        <p class="profile-subtitle">Your account and a snapshot of your spending</p>
+    </header>
+
+    {% for msg in get_flashed_messages(category_filter=["success"]) %}
+    <div class="profile-flash">{{ msg }}</div>
+    {% endfor %}
+
+    <div class="profile-card">
+        <div class="profile-avatar">{{ user.name[:1] | upper }}</div>
+        <div class="profile-info">
+            <h2 class="profile-name">{{ user.name }}</h2>
+            <p class="profile-email">{{ user.email }}</p>
+        </div>
+        <p class="profile-since">
+            <i data-lucide="calendar"></i>
+            Member since {{ user.member_since }}
+        </p>
+    </div>
+
+    <div class="profile-stats">
+        <div class="stat-card">
+            <p class="stat-label"><i data-lucide="wallet"></i> Total spent</p>
+            <p class="stat-value">{{ summary.total | inr }}</p>
+            <p class="stat-caption">Across all expenses</p>
+        </div>
+        <div class="stat-card">
+            <p class="stat-label"><i data-lucide="receipt"></i> Transactions</p>
+            <p class="stat-value">{{ summary.count }}</p>
+            <p class="stat-caption">Expenses recorded</p>
+        </div>
+        <div class="stat-card">
+            <p class="stat-label"><i data-lucide="tag"></i> Top category</p>
+            <p class="stat-value">{{ summary.top_category or "—" }}</p>
+            <p class="stat-caption">Highest total spend</p>
+        </div>
+    </div>
+
+    {% if expenses %}
+    <div class="profile-grid">
+
+        <div class="profile-panel">
+            <h2 class="panel-title"><i data-lucide="list"></i> Recent transactions</h2>
+            <div class="tx-table-wrap">
+                <table class="tx-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Description</th>
+                            <th>Category</th>
+                            <th class="tx-amount">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for e in expenses %}
+                        <tr>
+                            <td class="tx-date">{{ e.date | pretty_date }}</td>
+                            <td>{{ e.description or "—" }}</td>
+                            <td><span class="cat-badge cat-{{ e.category | lower }}">{{ e.category }}</span></td>
+                            <td class="tx-amount">{{ e.amount | inr }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="profile-panel">
+            <h2 class="panel-title"><i data-lucide="layers"></i> Spending by category</h2>
+            <ul class="cat-breakdown">
+                {% for c in categories %}
+                <li class="cat-row">
+                    <div class="cat-row-head">
+                        <span class="cat-name">{{ c.name }}</span>
+                        <span class="cat-total">{{ c.total | inr }} <span class="cat-percent">{{ c.percent }}%</span></span>
+                    </div>
+                    <progress class="cat-progress cat-{{ c.name | lower }}" value="{{ c.percent }}" max="100">{{ c.percent }}%</progress>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+    </div>
+    {% else %}
+    <div class="profile-panel profile-empty">
+        <i data-lucide="receipt"></i>
+        <h2 class="panel-title">No expenses yet</h2>
+        <p>Once you add expenses, your transactions and category breakdown will appear here.</p>
+    </div>
+    {% endif %}
+
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script>
+    if (window.lucide) { lucide.createIcons(); }
+</script>
+{% endblock %}
