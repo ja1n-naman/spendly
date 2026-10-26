@@ -6,6 +6,7 @@ from functools import wraps
 from flask import Flask, flash, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
+from database import queries
 from database.db import (
     create_user,
     get_db,
@@ -158,38 +159,22 @@ def logout():
 @app.route("/profile")
 @login_required
 def profile():
-    # Hardcoded data for Step 4 — replaced with real queries in Step 5
-    user = {
-        "name": "Demo User",
-        "email": "demo@spendly.com",
-        "member_since": "October 2026",
-    }
-    expenses = [
-        {"id": 1, "amount": 450.00, "category": "Food", "date": "2026-10-02", "description": "Groceries"},
-        {"id": 2, "amount": 120.50, "category": "Transport", "date": "2026-10-04", "description": "Metro card recharge"},
-        {"id": 3, "amount": 1800.00, "category": "Bills", "date": "2026-10-05", "description": "Electricity bill"},
-        {"id": 4, "amount": 650.00, "category": "Health", "date": "2026-10-08", "description": "Pharmacy"},
-        {"id": 5, "amount": 999.00, "category": "Entertainment", "date": "2026-10-12", "description": "Movie and dinner"},
-        {"id": 6, "amount": 2499.00, "category": "Shopping", "date": "2026-10-15", "description": "New shoes"},
-        {"id": 7, "amount": 300.00, "category": "Other", "date": "2026-10-20", "description": "Gift"},
-        {"id": 8, "amount": 210.75, "category": "Food", "date": "2026-10-24", "description": "Lunch with friends"},
-    ]
-    expenses.sort(key=lambda e: (e["date"], e["id"]), reverse=True)
+    uid = g.user["id"]
+    user = queries.get_user_by_id(uid)
 
-    totals = {}
-    for e in expenses:
-        totals[e["category"]] = totals.get(e["category"], 0) + e["amount"]
-    total = sum(totals.values())
+    expenses = queries.get_recent_transactions(uid)
+
+    stats = queries.get_summary_stats(uid)
+    summary = {
+        "total": stats["total_spent"],
+        "count": stats["transaction_count"],
+        "top_category": stats["top_category"],
+    }
 
     categories = [
-        {"name": name, "total": amount, "percent": round(amount / total * 100) if total else 0}
-        for name, amount in sorted(totals.items(), key=lambda kv: kv[1], reverse=True)
+        {"name": c["name"], "total": c["amount"], "percent": c["pct"]}
+        for c in queries.get_category_breakdown(uid)
     ]
-    summary = {
-        "total": total,
-        "count": len(expenses),
-        "top_category": categories[0]["name"] if categories else None,
-    }
 
     return render_template(
         "profile.html",
