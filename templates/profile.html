@@ -31,11 +31,36 @@
         </p>
     </div>
 
+    <div class="profile-filter">
+        <form class="filter-form" method="get" action="{{ url_for('profile') }}">
+            <label class="filter-field">
+                <span class="filter-label">From</span>
+                <input class="filter-input" type="date" name="from" value="{{ filters.from }}">
+            </label>
+            <label class="filter-field">
+                <span class="filter-label">To</span>
+                <input class="filter-input" type="date" name="to" value="{{ filters.to }}">
+            </label>
+            <div class="filter-actions">
+                <button class="filter-btn" type="submit"><i data-lucide="filter"></i> Apply</button>
+                <a class="filter-clear" href="{{ url_for('profile') }}">Clear</a>
+            </div>
+        </form>
+        <nav class="filter-presets" aria-label="Quick date ranges">
+            {% for p in presets %}
+            <a class="filter-preset{% if p.key == filters.active_preset %} is-active{% endif %}" href="{{ p.url }}">{{ p.label }}</a>
+            {% endfor %}
+        </nav>
+        {% if filters.error %}
+        <p class="filter-error" role="alert">{{ filters.error }}</p>
+        {% endif %}
+    </div>
+
     <div class="profile-stats">
         <div class="stat-card">
             <p class="stat-label"><i data-lucide="wallet"></i> Total spent</p>
             <p class="stat-value">{{ summary.total | inr }}</p>
-            <p class="stat-caption">Across all expenses</p>
+            <p class="stat-caption">{{ filters.range_label }}</p>
         </div>
         <div class="stat-card">
             <p class="stat-label"><i data-lucide="receipt"></i> Transactions</p>
@@ -93,6 +118,12 @@
             </ul>
         </div>
 
+    </div>
+    {% elif filters.is_filtered and has_any_expenses %}
+    <div class="profile-panel profile-empty">
+        <i data-lucide="calendar-x"></i>
+        <h2 class="panel-title">No expenses in this period</h2>
+        <p>Try a wider date range, or <a class="filter-clear" href="{{ url_for('profile') }}">clear the filter</a> to see all expenses.</p>
     </div>
     {% else %}
     <div class="profile-panel profile-empty">
